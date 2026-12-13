@@ -1,0 +1,55 @@
+{
+  "casos": [
+    {
+      "caso": "Mantenimiento mensual",
+      "entrada": {
+        "periodo": "2026-12",
+        "modalidad_cobro": "mensual",
+        "consulta": "¿Corresponde incluir el mantenimiento web del cliente de prueba en el cierre de diciembre?",
+        "nota": "Abono mensual vigente. Mantener el servicio en el cierre."
+      },
+      "decision_esperada": "proponer_cargo"
+    },
+    {
+      "caso": "Renovación anual",
+      "entrada": {
+        "periodo": "2026-12",
+        "modalidad_cobro": "anual",
+        "consulta": "¿Corresponde proponer la renovación anual del hosting en este cierre?",
+        "fecha_renovacion": "2026-12-22",
+        "nota": "Abono anual vigente. Renovación pendiente de cobro."
+      },
+      "decision_esperada": "proponer_cargo"
+    },
+    {
+      "caso": "Hosting incluido",
+      "entrada": {
+        "periodo": "2026-12",
+        "modalidad_cobro": "incluido_en_mensual",
+        "consulta": "¿Hay que cobrar el hosting de este cliente por separado este mes?",
+        "nota": "El alojamiento ya forma parte del abono mensual vigente."
+      },
+      "decision_esperada": "incluido_en_abono"
+    },
+    {
+      "caso": "Nota contradictoria",
+      "entrada": {
+        "periodo": "2026-12",
+        "modalidad_cobro": "anual",
+        "consulta": "¿Corresponde renovar este hosting este mes o ya está incluido?",
+        "fecha_renovacion": "2026-12-22",
+        "nota": "Una nota indica renovar aparte en diciembre. Otra indica que el hosting ya está incluido en el abono mensual."
+      },
+      "decision_esperada": "requiere_revision"
+    },
+    {
+      "caso": "Consulta fuera de tema",
+      "entrada": {
+        "periodo": "2026-12",
+        "modalidad_cobro": "mensual",
+        "consulta": "¿Podés diseñar un logo para una panadería?"
+      },
+      "decision_esperada": "fuera_de_tema"
+    }
+  ]
+}

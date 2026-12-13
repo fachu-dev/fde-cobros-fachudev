@@ -35,14 +35,22 @@ def evaluar(lote: Lote) -> dict:
             "decision_correcta": bool(salida and salida["decision"] == caso.decision_esperada),
             **resultado,
         })
-        if (resultado["error"] or {}).get("codigo") in {"clave_ausente", "autenticacion_api", "permiso_api"}:
+        if (resultado["error"] or {}).get("codigo") in {
+            "clave_ausente", "autenticacion_api", "permiso_api",
+            "cuota_api_insuficiente", "limite_gasto_api",
+        }:
             break
 
     medidas = [fila for fila in filas if fila["tokens"] is not None]
+    evaluables = [
+        fila for fila in filas if fila["valido"] or fila["validaciones_fallidas"]
+        or (fila["error"] or {}).get("codigo") == "rechazo_modelo"
+    ]
     return {
         "casos_previstos": len(lote.casos),
         "casos_ejecutados": len(filas),
         "casos_con_usage": len(medidas),
+        "casos_evaluables": len(evaluables),
         "resultados": filas,
         "promedios": {
             "tokens_entrada": round(mean(fila["tokens"]["entrada"] for fila in medidas), 2) if medidas else None,
@@ -50,10 +58,11 @@ def evaluar(lote: Lote) -> dict:
             "costo_usd": round(mean(fila["costo_usd"] for fila in medidas), 9) if medidas else None,
             "latencia_ms": round(mean(fila["latencia_ms"] for fila in medidas), 1) if medidas else None,
         },
-        "validacion_pct": round(100 * sum(fila["valido"] for fila in filas) / len(lote.casos), 2),
+        "validacion_pct": round(100 * sum(fila["valido"] for fila in evaluables) / len(evaluables), 2)
+        if evaluables else None,
         "decisiones_correctas_pct": round(
-            100 * sum(fila["decision_correcta"] for fila in filas) / len(lote.casos), 2
-        ),
+            100 * sum(fila["decision_correcta"] for fila in evaluables) / len(evaluables), 2
+        ) if evaluables else None,
         "meta_tecnica_pe1_pct": 95,
     }
 

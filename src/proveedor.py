@@ -73,9 +73,11 @@ def llamar_openai(instrucciones: str, datos: dict, esquema: dict) -> RespuestaMo
         errores = {
             401: ("autenticacion_api", "OpenAI rechazó la credencial."),
             403: ("permiso_api", "La clave no tiene acceso al recurso solicitado."),
-            429: ("limite_o_cuota_api", "OpenAI informó un límite de uso o cuota insuficiente."),
         }
-        codigo, mensaje = errores.get(exc.code, ("error_api", f"OpenAI respondió HTTP {exc.code}."))
+        if exc.code == 429:
+            codigo, mensaje = clasificar_limite(exc)
+        else:
+            codigo, mensaje = errores.get(exc.code, ("error_api", f"OpenAI respondió HTTP {exc.code}."))
         raise ErrorProveedor(codigo, mensaje) from None
     except (URLError, TimeoutError, HTTPException):
         raise ErrorProveedor("conexion_api", "No se completó la conexión con OpenAI.") from None
@@ -99,6 +101,25 @@ def llamar_openai(instrucciones: str, datos: dict, esquema: dict) -> RespuestaMo
         estado=cuerpo.get("status", "desconocido"),
         rechazo=rechazo,
     )
+
+
+def clasificar_limite(error: HTTPError) -> tuple[str, str]:
+    try:
+        datos = json.loads(error.read(8192))
+        detalle = datos.get("error", {})
+        codigo = detalle.get("code")
+        tipo = detalle.get("type")
+    except (AttributeError, OSError, TypeError, ValueError):
+        codigo = tipo = None
+    if codigo == "credit_balance_exhausted":
+        return "cuota_api_insuficiente", "OpenAI indicó que el saldo de API está agotado."
+    if codigo in ("api_key_spend_limit_exceeded", "billing_hard_limit_reached"):
+        return "limite_gasto_api", "OpenAI indicó que se alcanzó un límite de gasto."
+    if codigo == "rate_limit_exceeded":
+        return "limite_temporal_api", "OpenAI indicó un límite temporal de solicitudes."
+    if codigo == "insufficient_quota" or tipo == "insufficient_quota":
+        return "cuota_api_insuficiente", "OpenAI indicó que el proyecto no tiene cuota disponible."
+    return "limite_o_cuota_api", "OpenAI informó un límite de uso o cuota insuficiente."
 
 
 def extraer_uso(uso: dict | None) -> Uso | None:

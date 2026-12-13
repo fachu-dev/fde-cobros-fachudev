@@ -40,10 +40,10 @@ Los dos modelos rechazan campos adicionales. El motor calcula si la renovación 
 python -m src.evaluar ejemplos/casos_pe2.json --salida evidencias/mediciones.json
 ```
 
-El lote trae cinco ejemplos anonimizados construidos a partir de los escenarios de la PE1. Incluye mantenimiento mensual, renovación anual, hosting incluido, una nota contradictoria y una consulta fuera de tema. El resultado conserva las decisiones esperadas, las decisiones obtenidas y los promedios de las ejecuciones con `usage` disponible. Los resultados de ensayo quedan en `evidencias/`, fuera de Git.
+El lote trae cinco ejemplos anonimizados construidos a partir de los escenarios de la PE1. Incluye mantenimiento mensual, renovación anual, hosting incluido, una nota contradictoria y una consulta fuera de tema. El resultado conserva las decisiones esperadas, las decisiones obtenidas y los promedios de las ejecuciones con `usage` disponible. Un error de clave, saldo o límite de gasto detiene el lote. Los resultados de ensayo quedan en `evidencias/`, fuera de Git.
 
 - **Validación:** comprueba si la respuesta satisface el contrato.
-- **Acierto de la decisión:** compara la clase sugerida con el resultado esperado de cada caso. Este indicador aproxima una parte del KPI técnico de la PE1. La meta de 95 % de cargos correctos requiere evaluar además cliente, servicio, período, importe y factura, con una muestra más amplia.
+- **Acierto de la decisión:** compara la clase sugerida con el resultado esperado de cada caso evaluable. Un error de API sin respuesta del modelo no mide acierto. Este indicador aproxima una parte del KPI técnico de la PE1. La meta de 95 % de cargos correctos requiere evaluar además cliente, servicio, período, importe y factura, con una muestra más amplia.
 - **Tokens y costo:** suma el uso informado por la API de todos los intentos del caso. Si falta el uso en alguno, los totales quedan en `null`. Los precios estándar por millón de tokens son USD 0,75 de entrada, USD 0,075 de entrada cacheada y USD 4,50 de salida. [Ficha del modelo](https://developers.openai.com/api/docs/models/gpt-5.4-mini).
 - **Latencia:** tiempo de pared desde que empieza el motor hasta que devuelve el resultado, incluidos los intentos de corrección.
 

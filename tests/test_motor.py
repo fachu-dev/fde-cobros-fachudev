@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 
 from pydantic import ValidationError
 
-from src.evaluar import Lote
+from src.evaluar import Lote, evaluar
 from src.motor import Entrada, Salida, motor
 from src.proveedor import ErrorProveedor, RespuestaModelo, Uso, llamar_openai
 
@@ -120,3 +120,29 @@ class MotorTest(unittest.TestCase):
         with self.assertRaises(ErrorProveedor) as detalle:
             llamar_openai("Prompt de prueba", {}, {})
         self.assertEqual(detalle.exception.codigo, "limite_o_cuota_api")
+
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "clave-ficticia-para-pruebas"})
+    @patch("src.proveedor.urlopen")
+    def test_proveedor_identifica_cuota_insuficiente_sin_exponer_el_cuerpo(self, abrir):
+        for codigo in ("insufficient_quota", "credit_balance_exhausted"):
+            with self.subTest(codigo=codigo):
+                error = {"code": codigo, "type": "insufficient_quota", "message": "detalle de la cuenta"}
+                cuerpo = io.BytesIO(json.dumps({"error": error}).encode("utf-8"))
+                abrir.side_effect = HTTPError("https://api.openai.com/", 429, "Rate limit", None, cuerpo)
+                with self.assertRaises(ErrorProveedor) as detalle:
+                    llamar_openai("Prompt de prueba", {}, {})
+                self.assertEqual(detalle.exception.codigo, "cuota_api_insuficiente")
+                self.assertNotIn("detalle de la cuenta", str(detalle.exception))
+
+    @patch("src.evaluar.motor")
+    def test_lote_se_detiene_sin_asignar_precision_si_falta_cuota(self, ejecutar):
+        ruta = Path(__file__).resolve().parents[1] / "ejemplos" / "casos_pe2.json"
+        lote = Lote.model_validate_json(ruta.read_text(encoding="utf-8"))
+        ejecutar.return_value = {
+            "ok": False, "salida": None, "tokens": None, "validaciones_fallidas": [],
+            "error": {"codigo": "cuota_api_insuficiente"},
+        }
+        informe = evaluar(lote)
+        self.assertEqual(ejecutar.call_count, 1)
+        self.assertEqual(informe["casos_evaluables"], 0)
+        self.assertIsNone(informe["decisiones_correctas_pct"])
